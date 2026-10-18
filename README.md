@@ -4,15 +4,16 @@
 
 The application helps users find travel companions for trips, e.g. when someone needs to get from Helsinki to Tampere.
 
-* Users can create an account and log in.
+* Users can create an account, log in and log out.
 * Users can create trip posts and edit or delete their own posts.
-* A trip post contains the starting location, destination, date, number of available seats and a description of the trip.
-* Users can browse trips created by other users.
+* A trip post contains the starting location, destination, date, seats and description.
+* Users can browse trips created by other users and view trip details.
 * Users can search for trips by starting location, destination and date.
 * The user page shows the number of trips created by the user and lists their trips.
-* Trips can be classified by travel style and ride preferences.
+* Trips can be classified by travel style and ride preferences and the trip date has not passed.
 * Users can join trips created by other users if seats are available.
-* A trip page shows the users who have joined the trip and the number of available seats.
+* Users can leave trips they have joined.
+* Each trip page shows the participants and the number of remaining seats.
 
 ## Installation
 

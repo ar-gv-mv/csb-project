@@ -19,7 +19,7 @@ These functions handle several validation conditions and possible outcomes. Earl
 ### R0913 — Too many arguments
 
 - trips.py:29:0: R0913: Too many arguments (7/5) (too-many-arguments)
-- trips.py:29:0: R0917: Too many positional arguments (7/5) (too-many-positional-arguments)
+- trips.py:65:0: R0913: Too many arguments (7/5) (too-many-arguments)
 
 Trip creation and updating require several values from the form. Keeping these parameters explicit makes the database operations straightforward.
 
