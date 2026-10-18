@@ -23,8 +23,7 @@
     </p>
     <p>
       <label for="travel_date">Date:</label><br/>
-      <input type="date" name="travel_date"
-             value="{{trip.travel_date}}" min="{{today}}" required/>
+      <input type="date" name="travel_date" value="{{trip.travel_date}}" min="{{today}}" max="{{max_date}}" required/>
     </p>
     <p>
       <label for="seat_count">Number of seats:</label><br/>

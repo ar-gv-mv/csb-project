@@ -7,11 +7,13 @@ import db
 import trips
 import users
 import secrets
-from datetime import date
+from datetime import date, timedelta
 import markupsafe
 
 app = Flask(__name__)
 app.secret_key = config.secret_key
+
+MAX_TRIP_DAYS = 365
 
 def require_login():
     if "user_id" not in session:
@@ -61,6 +63,25 @@ def get_selected_classifications():
         return None
 
     return [int(value) for value in styles + preferences]
+
+def validate_trip_date(value):
+    try:
+        trip_date = date.fromisoformat(value)
+    except ValueError:
+        return "ERROR: invalid date"
+
+    if trip_date.isoformat() != value:
+        return "ERROR: invalid date"
+
+    today = date.today()
+
+    if trip_date < today:
+        return "ERROR: trip date cannot be in the past"
+
+    if trip_date > today + timedelta(days=MAX_TRIP_DAYS):
+        return "ERROR: trip date is too far in the future"
+
+    return None
 
 @app.route("/")
 def index():
@@ -140,7 +161,15 @@ def new_trip():
     set_csrf_token()
 
     classifications = trips.get_classifications()
-    return render_template("new_trip.html", classifications=classifications, today=date.today().isoformat())
+    today = date.today()
+    max_date = today + timedelta(days=MAX_TRIP_DAYS)
+
+    return render_template(
+        "new_trip.html",
+        classifications=classifications,
+        today=today.isoformat(),
+        max_date=max_date.isoformat()
+)
 
 @app.route("/create_trip", methods=["POST"])
 def create_trip():
@@ -155,31 +184,25 @@ def create_trip():
     user_id = session["user_id"]
 
     if not start_location or len(start_location) > 50:
-        return "ERROR: invalid starting location"
+        return "ERROR: invalid starting location", 400
 
     if not destination or len(destination) > 50:
-        return "ERROR: invalid destination"
+        return "ERROR: invalid destination", 400
+
+    date_error = validate_trip_date(travel_date)
+    if date_error:
+        return date_error, 400
 
     try:
-        trip_date = date.fromisoformat(travel_date)
-        if trip_date.isoformat() != travel_date:
-            return "ERROR: invalid date", 400
-
-        if trip_date < date.today():
-            return "ERROR: trip date cannot be in the past", 400
+        seat_count = int(seat_count)
     except ValueError:
-        return "ERROR: invalid date", 400
-
-    if not seat_count.isdigit():
         return "ERROR: invalid number of seats", 400
 
-    seat_count = int(seat_count)
-
-    if seat_count < 1 or seat_count > 8:
-        return "ERROR: invalid number of seats"
+    if not 1 <= seat_count <= 8:
+        return "ERROR: invalid number of seats", 400
 
     if len(description) > 1000:
-        return "ERROR: description is too long"
+        return "ERROR: description is too long", 400
 
     classification_ids = get_selected_classifications()
     if classification_ids is None:
@@ -249,13 +272,16 @@ def edit_trip(trip_id):
         classifications = trips.get_classifications()
         selected = trips.get_trip_classifications(trip_id)
         selected_ids = [item["id"] for item in selected]
+        today = date.today()
+        max_date = today + timedelta(days=MAX_TRIP_DAYS)
 
         return render_template(
             "edit_trip.html",
             trip=trip,
             classifications=classifications,
             selected_ids=selected_ids,
-            today=date.today().isoformat()
+            today=today.isoformat(),
+            max_date=max_date.isoformat()
         )
 
     if request.method == "POST":
@@ -267,35 +293,29 @@ def edit_trip(trip_id):
         description = request.form["description"]
 
         if not start_location or len(start_location) > 50:
-            return "ERROR: invalid starting location"
+            return "ERROR: invalid starting location",
 
         if not destination or len(destination) > 50:
-            return "ERROR: invalid destination"
+            return "ERROR: invalid destination", 400
+
+        date_error = validate_trip_date(travel_date)
+        if date_error:
+            return date_error, 400
 
         try:
-            trip_date = date.fromisoformat(travel_date)
-            if trip_date.isoformat() != travel_date:
-                return "ERROR: invalid date", 400
-
-            if trip_date < date.today():
-                return "ERROR: trip date cannot be in the past", 400
+            seat_count = int(seat_count)
         except ValueError:
-            return "ERROR: invalid date", 400
-
-        if not seat_count.isdigit():
             return "ERROR: invalid number of seats", 400
 
-        seat_count = int(seat_count)
-
-        if seat_count < 1 or seat_count > 8:
-            return "ERROR: invalid number of seats"
+        if not 1 <= seat_count <= 8:
+            return "ERROR: invalid number of seats", 400
 
         participants = trips.get_participants(trip_id)
         if seat_count < len(participants):
-            return "ERROR: not enough seats for current passengers"
+            return "ERROR: not enough seats for current passengers", 400
 
         if len(description) > 1000:
-            return "ERROR: description is too long"
+            return "ERROR: description is too long", 400
 
         classification_ids = get_selected_classifications()
         if classification_ids is None:
