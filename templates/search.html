@@ -1,24 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Search trips</title>
+  <link rel="stylesheet"
+        href="{{url_for('static', filename='style.css')}}"/>
 </head>
 
 <body>
+
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="/">Home</a>
+    <a href="/search">Search trips</a>
+
+    {%if session.user_id%}
+      <a href="/new_trip">Create trip</a>
+    {%else%}
+      <a href="/register">Register</a>
+    {%endif%}
+  </nav>
+
+  <main class="content">
+
   <h1>Search trips</h1>
 
   <form action="/search" method="get">
     <p>
       <label for="start_location">From:</label><br/>
-      <input type="text" name="start_location" value="{{start_location}}"/>
+      <input type="text" id="start_location" name="start_location" value="{{start_location}}"/>
     </p>
     <p>
       <label for="destination">To:</label><br/>
-      <input type="text" name="destination" value="{{destination}}"/>
+      <input type="text" id="destination" name="destination" value="{{destination}}"/>
     </p>
     <p>
       <label for="travel_date">Date:</label><br/>
-      <input type="date" name="travel_date" value="{{travel_date}}"/>
+      <input type="date" id="travel_date" name="travel_date" value="{{travel_date}}"/>
     </p>
     <input type="submit" value="Search"/>
   </form>
@@ -28,22 +46,23 @@
 
   {%if results%}
   {%for trip in results%}
-  <p>
-    {%if session.user_id%}
-      <a href="/trip/{{trip.id}}">
+  <article class="trip-card">
+    <p>
+      {%if session.user_id%}
+        <a href="/trip/{{trip.id}}">
+          From {{trip.start_location}} to {{trip.destination}}
+        </a>
+      {%else%}
         From {{trip.start_location}} to {{trip.destination}}
-      </a>
-    {%else%}
-      From {{trip.start_location}} to {{trip.destination}}
-    {%endif%}
-    <br/>
-    Date: {{trip.travel_date}}
-    <br/>
-    Available seats: {{trip.seats_left}} / {{trip.seat_count}}
-    <br/>
-    Created by: {{trip.username}}
-  </p>
-  <hr/>
+      {%endif%}
+      <br/>
+      Date: {{trip.travel_date}}
+      <br/>
+      Available seats: {{trip.seats_left}} / {{trip.seat_count}}
+      <br/>
+      Created by: {{trip.username}}
+    </p>
+  </article>
   {%endfor%}
   {%else%}
     <p>No trips found matching your search.</p>
@@ -53,5 +72,6 @@
   <p>
     <a href="/">Back</a>
   </p>
+  </main>
 </body>
 </html>

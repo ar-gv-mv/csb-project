@@ -1,29 +1,49 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Register</title>
+  <link rel="stylesheet"
+        href="{{url_for('static', filename='style.css')}}"/>
 </head>
+
 <p><a href="/">Back to home</a></p>
 <body>
+
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="/">Home</a>
+    <a href="/search">Search trips</a>
+
+    {%if session.user_id%}
+      <a href="/new_trip">Create trip</a>
+    {%else%}
+      <a href="/register">Register</a>
+    {%endif%}
+  </nav>
+
+  <main class="content">
+
   <h1>Create account</h1>
   {%if error%}
-    <p role="alert">{{error}}</p>
+    <p class="notice error" role="alert">{{error}}</p>
   {%endif%}
   <form action="/create" method="post">
     <input type="hidden" name="csrf_token" value="{{session.csrf_token}}"/>
     <p>
       <label for="username">Username:</label><br/>
-      <input type="text" name="username" value="{{username|default('')}}" maxlength="20" required/>
+      <input type="text" id="username" name="username" value="{{username|default('')}}" maxlength="20" required/>
     </p>
     <p>
       <label for="password1">Password:</label><br/>
-      <input type="password" name="password1"/>
+      <input type="password" id="password1" name="password1"/>
     </p>
     <p>
       <label for="password2">Password again:</label><br/>
-      <input type="password" name="password2"/>
+      <input type="password" id="password2" name="password2"/>
     </p>
     <input type="submit" value="Create account"/>
   </form>
+  </main>
 </body>
 </html>

@@ -1,10 +1,28 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>User profile</title>
+  <link rel="stylesheet"
+        href="{{url_for('static', filename='style.css')}}"/>
 </head>
 
 <body>
+
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="/">Home</a>
+    <a href="/search">Search trips</a>
+
+    {%if session.user_id%}
+      <a href="/new_trip">Create trip</a>
+    {%else%}
+      <a href="/register">Register</a>
+    {%endif%}
+  </nav>
+
+  <main class="content">
+
   <h1>{{user.username}}</h1>
 
   <p>
@@ -14,18 +32,20 @@
   <h2>Trips</h2>
 
   {%for trip in trips%}
-  <p>
-    <a href="/trip/{{trip.id}}">
-      From {{trip.start_location}} to {{trip.destination}}
-    </a>
-    <br/>
-    Date: {{trip.travel_date}}
-  </p>
-  <hr/>
+  <article class="trip-card">
+    <p>
+      <a href="/trip/{{trip.id}}">
+        From {{trip.start_location}} to {{trip.destination}}
+      </a>
+      <br/>
+      Date: {{trip.travel_date}}
+    </p>
+  </article>
   {%endfor%}
 
   <p>
     <a href="/">Back</a>
   </p>
+  </main>
 </body>
 </html>

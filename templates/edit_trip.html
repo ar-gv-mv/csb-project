@@ -1,42 +1,60 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Edit trip</title>
+  <link rel="stylesheet"
+        href="{{url_for('static', filename='style.css')}}"/>
 </head>
 
 <body>
+
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="/">Home</a>
+    <a href="/search">Search trips</a>
+
+    {%if session.user_id%}
+      <a href="/new_trip">Create trip</a>
+    {%else%}
+      <a href="/register">Register</a>
+    {%endif%}
+  </nav>
+
+  <main class="content">
+
   <h1>Edit trip</h1>
   {%if error%}
-    <p role="alert">{{error}}</p>
+    <p class="notice error" role="alert">{{error}}</p>
   {%endif%}
   <form action="/edit_trip/{{trip.id}}" method="post">
     <input type="hidden" name="csrf_token" value="{{session.csrf_token}}"/>
     <p>
       <label for="start_location">Starting location:</label><br/>
-      <input type="text" name="start_location"
+      <input type="text" id="start_location" name="start_location"
              value="{{form.get('start_location', '') if form is defined else trip.start_location}}"
              maxlength="50" required/>
     <p>
       <label for="destination">Destination:</label><br/>
-      <input type="text" name="destination"
+      <input type="text" id="destination" name="destination"
              value="{{form.get('destination', '') if form is defined else trip.destination}}"
              maxlength="50" required/>
     </p>
     <p>
       <label for="travel_date">Date:</label><br/>
-      <input type="date" name="travel_date"
+      <input type="date" id="travel_date" name="travel_date"
              value="{{form.get('travel_date', '') if form is defined else trip.travel_date}}"
              min="{{today}}" max="{{max_date}}" required/>
     </p>
     <p>
       <label for="seat_count">Number of seats:</label><br/>
-      <input type="number" name="seat_count"
+      <input type="number" id="seat_count" name="seat_count"
              value="{{form.get('seat_count', '') if form is defined else trip.seat_count}}"
              min="1" max="8" required/>
     </p>
     <p>
       <label for="description">Description:</label><br/>
-      <textarea name="description" rows="5" cols="40"
+      <textarea id="description"  name="description" rows="5" cols="40"
                 maxlength="1000">{{form.get('description', '') if form is defined else trip.description}}</textarea>
     </p>
     <h2>Travel style</h2>
@@ -82,5 +100,6 @@
   <p>
     <a href="/trip/{{trip.id}}">Back</a>
   </p>
+  </main>
 </body>
 </html>

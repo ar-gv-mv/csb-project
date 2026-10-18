@@ -1,24 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>TripMate</title>
+  <link rel="stylesheet"
+        href="{{url_for('static', filename='style.css')}}"/>
 </head>
 
 <body>
+
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="/">Home</a>
+    <a href="/search">Search trips</a>
+
+    {%if session.user_id%}
+      <a href="/new_trip">Create trip</a>
+    {%else%}
+      <a href="/register">Register</a>
+    {%endif%}
+  </nav>
+
+  <main class="content">
+
   <h1>TripMate</h1>
   {%if page_error%}
-    <p role="alert">{{page_error}}</p>
+    <p class="notice error" role="alert">{{page_error}}</p>
     <p><a href="/">Back to home</a></p>
   {%endif%}
   {%for message in get_flashed_messages()%}
-  <p>{{message}}</p>
+    <p class="notice" role="status">{{message}}</p>
   {%endfor%}
   <p>
     <a href="/search">Search trips</a>
   </p>
   {%if session.user_id%}
-  <p>
-    You are logged in as {{session.username}}
+  <p class="login-status">
+    You are logged in as <strong>{{session.username}}</strong>
   </p>
   <p>
     <a href="/new_trip">Create a new trip</a>
@@ -29,18 +47,18 @@
   </form>
   {%else%}
     {%if login_error%}
-      <p role="alert">{{login_error}}</p>
+      <p class="notice error" role="alert">{{login_error}}</p>
     {%endif%}
 
     <form action="/login" method="post">
       <input type="hidden" name="csrf_token" value="{{session.csrf_token}}"/>
       <p>
         <label for="username">Username:</label><br/>
-        <input type="text" name="username" value="{{login_username|default('')}}"/>
+        <input type="text" id="username" name="username" value="{{login_username|default('')}}"/>
       </p>
       <p>
         <label for="password">Password:</label><br/>
-        <input type="password" name="password"/>
+        <input type="password" id="password" name="password"/>
       </p>
       <input type="submit" value="Log in"/>
     </form>
@@ -52,27 +70,29 @@
   <h2>Trips</h2>
 
   {%for trip in trips%}
-  <p>
-    {%if session.user_id%}
-      <a href="/trip/{{trip.id}}">
+  <article class="trip-card">
+    <p>
+      {%if session.user_id%}
+        <a href="/trip/{{trip.id}}">
+          From {{trip.start_location}} to {{trip.destination}}
+        </a>
+      {%else%}
         From {{trip.start_location}} to {{trip.destination}}
-      </a>
-    {%else%}
-      From {{trip.start_location}} to {{trip.destination}}
-    {%endif%}
-    <br />
-    Date: {{trip.travel_date}}
-    <br />
-    Available seats: {{trip.seats_left}} / {{trip.seat_count}}
-    <br />
-    Created by:
-    {%if session.user_id%}
-      <a href="/user/{{trip.user_id}}">{{trip.username}}</a>
-    {%else%}
-      {{trip.username}}
-    {%endif%}
-  </p>
-  <hr />
+      {%endif%}
+      <br />
+      Date: {{trip.travel_date}}
+      <br />
+      Available seats: {{trip.seats_left}} / {{trip.seat_count}}
+      <br />
+      Created by:
+      {%if session.user_id%}
+        <a href="/user/{{trip.user_id}}">{{trip.username}}</a>
+      {%else%}
+        {{trip.username}}
+      {%endif%}
+    </p>
+  </article>
   {%endfor%}
+  </main>
 </body>
 </html>
