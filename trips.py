@@ -82,15 +82,18 @@ def search_trips(start_location, destination, travel_date):
                         FROM participants p
                         WHERE p.trip_id = t.id
                     ) AS seats_left
-            FROM trips t, users u
-            WHERE t.user_id = u.id
-            AND t.start_location LIKE ?
-            AND t.destination LIKE ?
-            AND t.travel_date LIKE ?
-            ORDER BY t.id DESC"""
-    return db.query(sql, ["%" + start_location + "%",
-                          "%" + destination + "%",
-                          "%" + travel_date + "%"])
+             FROM trips t, users u
+             WHERE t.user_id = u.id
+               AND instr(casefold_text(t.start_location), ?) > 0
+               AND instr(casefold_text(t.destination), ?) > 0
+               AND t.travel_date LIKE ?
+             ORDER BY t.id DESC"""
+
+    return db.query(sql, [
+        start_location.casefold(),
+        destination.casefold(),
+        "%" + travel_date + "%"
+    ])
 
 def get_classifications():
     sql = """SELECT id, category, name

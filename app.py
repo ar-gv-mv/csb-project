@@ -404,24 +404,26 @@ def remove_trip(trip_id):
 
         return redirect("/trip/" + str(trip["id"]))
 
-@app.route("/search", methods=["GET", "POST"])
+@app.route("/search")
 def search():
-    if request.method == "GET":
-        set_csrf_token()
-        return render_template("search.html")
+    start_location = request.args.get("start_location", "").strip()
+    destination = request.args.get("destination", "").strip()
+    travel_date = request.args.get("travel_date", "").strip()
 
-    if request.method == "POST":
-        check_csrf()
-        start_location = request.form["start_location"]
-        destination = request.form["destination"]
-        travel_date = request.form["travel_date"]
+    searched = bool(request.args)
+    results = []
 
-        results = trips.search_trips(
-            start_location,
-            destination,
-            travel_date
-        )
-        return render_template("search.html", results=results)
+    if searched:
+        results = trips.search_trips(start_location, destination, travel_date)
+
+    return render_template(
+        "search.html",
+        results=results,
+        searched=searched,
+        start_location=start_location,
+        destination=destination,
+        travel_date=travel_date
+    )
 
 @app.route("/user/<int:user_id>")
 def show_user(user_id):

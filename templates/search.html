@@ -7,26 +7,26 @@
 <body>
   <h1>Search trips</h1>
 
-  <form action="/search" method="post">
-    <input type="hidden" name="csrf_token" value="{{session.csrf_token}}"/>
+  <form action="/search" method="get">
     <p>
       <label for="start_location">From:</label><br/>
-      <input type="text" name="start_location"/>
+      <input type="text" name="start_location" value="{{start_location}}"/>
     </p>
     <p>
       <label for="destination">To:</label><br/>
-      <input type="text" name="destination"/>
+      <input type="text" name="destination" value="{{destination}}"/>
     </p>
     <p>
       <label for="travel_date">Date:</label><br/>
-      <input type="date" name="travel_date"/>
+      <input type="date" name="travel_date" value="{{travel_date}}"/>
     </p>
     <input type="submit" value="Search"/>
   </form>
 
-  {%if results%}
+  {%if searched%}
   <h2>Results</h2>
 
+  {%if results%}
   {%for trip in results%}
   <p>
     {%if session.user_id%}
@@ -45,6 +45,9 @@
   </p>
   <hr/>
   {%endfor%}
+  {%else%}
+    <p>No trips found matching your search.</p>
+  {%endif%}
   {%endif%}
 
   <p>
