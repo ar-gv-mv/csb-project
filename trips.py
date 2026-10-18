@@ -9,25 +9,29 @@ def get_trips():
              ORDER BY t.id DESC"""
     return db.query(sql)
 
-def add_trip(start_location, destination, travel_date, seat_count,
-             description, user_id, classification_ids):
-    sql = """INSERT INTO trips
-             (start_location, destination, travel_date, seat_count,
-              description, user_id)
-             VALUES (?, ?, ?, ?, ?, ?)"""
-    db.execute(sql, [start_location, destination, travel_date, seat_count,
-                     description, user_id])
+def add_trip(start_location, destination, travel_date, seat_count, description, user_id, classification_ids):
+    con = db.get_connection()
+    try:
+        with con:
+            sql = """INSERT INTO trips
+                     (start_location, destination, travel_date, seat_count,
+                      description, user_id)
+                     VALUES (?, ?, ?, ?, ?, ?)"""
 
-    trip_id = db.last_insert_id()
+            result = con.execute(sql, [start_location, destination, travel_date, seat_count, description, user_id])
 
-    sql = """INSERT INTO trip_classifications
-             (trip_id, classification_id)
-             VALUES (?, ?)"""
+            trip_id = result.lastrowid
 
-    for classification_id in classification_ids:
-        db.execute(sql, [trip_id, classification_id])
+            sql = """INSERT INTO trip_classifications
+                     (trip_id, classification_id)
+                     VALUES (?, ?)"""
 
-    return trip_id
+            for classification_id in classification_ids:
+                con.execute(sql, [trip_id, classification_id])
+
+        return trip_id
+    finally:
+        con.close()
 
 def get_trip(trip_id):
     sql = """SELECT t.id, t.start_location, t.destination, t.travel_date,
@@ -37,24 +41,28 @@ def get_trip(trip_id):
     result = db.query(sql, [trip_id])
     return result[0] if result else None
 
-def update_trip(trip_id, start_location, destination, travel_date,
-                seat_count, description, classification_ids):
-    sql = """UPDATE trips
-             SET start_location = ?, destination = ?, travel_date = ?,
-                 seat_count = ?, description = ?
-             WHERE id = ?"""
-    db.execute(sql, [start_location, destination, travel_date,
-                     seat_count, description, trip_id])
+def update_trip(trip_id, start_location, destination, travel_date, seat_count, description, classification_ids):
+    con = db.get_connection()
+    try:
+        with con:
+            sql = """UPDATE trips
+                     SET start_location = ?, destination = ?, travel_date = ?,
+                         seat_count = ?, description = ?
+                     WHERE id = ?"""
 
-    sql = "DELETE FROM trip_classifications WHERE trip_id = ?"
-    db.execute(sql, [trip_id])
+            con.execute(sql, [start_location, destination, travel_date, seat_count, description, trip_id])
 
-    sql = """INSERT INTO trip_classifications
-             (trip_id, classification_id)
-             VALUES (?, ?)"""
+            sql = "DELETE FROM trip_classifications WHERE trip_id = ?"
+            con.execute(sql, [trip_id])
 
-    for classification_id in classification_ids:
-        db.execute(sql, [trip_id, classification_id])
+            sql = """INSERT INTO trip_classifications
+                     (trip_id, classification_id)
+                     VALUES (?, ?)"""
+
+            for classification_id in classification_ids:
+                con.execute(sql, [trip_id, classification_id])
+    finally:
+        con.close()
 
 def remove_trip(trip_id):
     sql = "DELETE FROM trips WHERE id = ?"
