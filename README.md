@@ -39,6 +39,10 @@ Create the database:
 
 `sqlite3 database.db < schema.sql`
 
+Set the Flask secret key:
+
+`export TRIPMATE_SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"`
+
 Start the application:
 
 `flask run`
@@ -62,3 +66,7 @@ rm database.db
 sqlite3 database.db < schema.sql
 python seed.py
 ```
+
+## Pylint report
+
+The report is available [Here](pylint-report.md).

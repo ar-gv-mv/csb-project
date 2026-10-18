@@ -1,3 +1,4 @@
+"""Generate test data for large-database testing"""
 import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
@@ -19,7 +20,8 @@ try:
     if con.execute("SELECT COUNT(*) FROM users").fetchone()[0] > 0:
         raise SystemExit("Use an empty test database.")
 
-    style = con.execute("SELECT id FROM classifications WHERE category = 'style' LIMIT 1").fetchone()
+    style = con.execute("""SELECT id FROM classifications
+                        WHERE category = 'style' LIMIT 1""").fetchone()
 
     if style is None:
         raise SystemExit("No travel styles found in the database.")

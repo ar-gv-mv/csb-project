@@ -1,1 +1,4 @@
-secret_key = "b8d56627ec103de92938ecc41b54dc46"
+"""Configuration for TripMate"""
+import os
+
+SECRET_KEY = os.environ["TRIPMATE_SECRET_KEY"]
