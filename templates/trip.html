@@ -7,7 +7,9 @@
 
 <body>
   <h1>From {{trip.start_location}} to {{trip.destination}}</h1>
-
+  {%for message in get_flashed_messages()%}
+    <p role="alert">{{message}}</p>
+  {%endfor%}
   <p>
     Date: {{trip.travel_date}}
   </p>

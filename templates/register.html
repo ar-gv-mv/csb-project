@@ -3,13 +3,17 @@
 <head>
   <title>Register</title>
 </head>
-
+<p><a href="/">Back to home</a></p>
 <body>
+  <h1>Create account</h1>
+  {%if error%}
+    <p role="alert">{{error}}</p>
+  {%endif%}
   <form action="/create" method="post">
     <input type="hidden" name="csrf_token" value="{{session.csrf_token}}"/>
     <p>
       <label for="username">Username:</label><br/>
-      <input type="text" name="username"/>
+      <input type="text" name="username" value="{{username|default('')}}" maxlength="20" required/>
     </p>
     <p>
       <label for="password1">Password:</label><br/>

@@ -83,11 +83,34 @@ def validate_trip_date(value):
 
     return None
 
+def show_http_error(message, status):
+    set_csrf_token()
+    return render_template(
+        "index.html",
+        trips=trips.get_trips(),
+        page_error=message
+    ), status
+
+@app.errorhandler(403)
+def forbidden(_error):
+    return show_http_error("403 Forbidden: You do not have permission to access this page.", 403)
+
+@app.errorhandler(404)
+def not_found(_error):
+    return show_http_error("404 Not Found: The requested page does not exist.", 404)
+
 @app.route("/")
 def index():
     set_csrf_token()
     all_trips = trips.get_trips()
     return render_template("index.html", trips=all_trips)
+
+def register_error(message, username, status=400):
+    return render_template(
+        "register.html",
+        error=message,
+        username=username
+    ), status
 
 @app.route("/register")
 def register():
@@ -101,13 +124,14 @@ def create():
     password1 = request.form["password1"]
     password2 = request.form["password2"]
 
-    if not username or len(username) > 50:
-        return "ERROR: invalid username", 400
+    if not username or len(username) > 20:
+        return register_error("Enter a valid username (max 20 characters).", username)
+
     if not password1:
-        return "ERROR: password cannot be empty", 400
+        return register_error("Password cannot be empty.", username)
 
     if password1 != password2:
-        return "ERROR: passwords are not the same", 400
+        return register_error("Passwords do not match.", username)
 
     password_hash = generate_password_hash(password1)
 
@@ -115,39 +139,59 @@ def create():
         sql = "INSERT INTO users (username, password_hash) VALUES (?, ?)"
         db.execute(sql, [username, password_hash])
     except sqlite3.IntegrityError:
-        return "ERROR: username is already taken", 409
+        return register_error("Username is already taken.", username, 409)
 
     flash("Account created successfully. You can now log in.")
     return redirect("/")
 
+def login_error(message, username=""):
+    return render_template(
+        "index.html",
+        trips=trips.get_trips(),
+        login_error=message,
+        login_username=username
+    ), 400
+
+def trip_form_error(message, trip=None):
+    if message.startswith("ERROR: "):
+        message = message[7:]
+
+    template = "edit_trip.html" if trip is not None else "new_trip.html"
+    today = date.today()
+
+    return render_template(
+        template,
+        error=message,
+        form=request.form,
+        trip=trip,
+        classifications=trips.get_classifications(),
+        selected_values=(request.form.getlist("style") + request.form.getlist("preference")),
+        today=today.isoformat(),
+        max_date=(today + timedelta(days=MAX_TRIP_DAYS)).isoformat()
+    ), 400
+
 @app.route("/login", methods=["POST"])
 def login():
     check_csrf()
+
     username = request.form["username"].strip()
     password = request.form["password"]
 
     if not username:
-        return "ERROR: enter your username", 400
+        return login_error("Enter your username.")
 
     if not password:
-        return "ERROR: enter your password", 400
+        return login_error("Enter your password.", username)
 
     user = users.get_user_by_username(username)
 
-    if not user:
-        return "ERROR: username does not exist", 400
+    if not user or not check_password_hash(user["password_hash"], password):
+        return login_error("Incorrect username or password.", username)
 
-    user_id = user["id"]
-    password_hash = user["password_hash"]
+    session["user_id"] = user["id"]
+    session["username"] = username
 
-    if check_password_hash(password_hash, password):
-        session.clear()
-        session["user_id"] = user_id
-        session["username"] = username
-        session["csrf_token"] = secrets.token_hex(32)
-        return redirect("/")
-    else:
-        return "ERROR: incorrect password", 400
+    return redirect("/")
 
 @app.route("/logout", methods=["POST"])
 def logout():
@@ -184,29 +228,29 @@ def create_trip():
     user_id = session["user_id"]
 
     if not start_location or len(start_location) > 50:
-        return "ERROR: invalid starting location", 400
+        return trip_form_error("Enter a valid starting location.")
 
     if not destination or len(destination) > 50:
-        return "ERROR: invalid destination", 400
+        return trip_form_error("Enter a valid destination.")
 
     date_error = validate_trip_date(travel_date)
     if date_error:
-        return date_error, 400
+        return trip_form_error(date_error)
 
     try:
         seat_count = int(seat_count)
     except ValueError:
-        return "ERROR: invalid number of seats", 400
+        return trip_form_error("Number of seats must be between 1 and 8.")
 
     if not 1 <= seat_count <= 8:
-        return "ERROR: invalid number of seats", 400
+        return trip_form_error("Number of seats must be between 1 and 8.")
 
     if len(description) > 1000:
-        return "ERROR: description is too long", 400
+        return trip_form_error("Description must not exceed 1000 characters.")
 
     classification_ids = get_selected_classifications()
     if classification_ids is None:
-        return "ERROR: invalid trip classifications", 400
+        return trip_form_error("Select a valid travel style and preferences.")
 
     trips.add_trip(
         start_location,
@@ -217,6 +261,7 @@ def create_trip():
         user_id,
         classification_ids
     )
+    flash("Trip created successfully.")
     return redirect("/")
 
 @app.route("/trip/<int:trip_id>")
@@ -295,33 +340,33 @@ def edit_trip(trip_id):
         description = request.form["description"]
 
         if not start_location or len(start_location) > 50:
-            return "ERROR: invalid starting location",
+            return trip_form_error("Enter a valid starting location.", trip)
 
         if not destination or len(destination) > 50:
-            return "ERROR: invalid destination", 400
+            return trip_form_error("Enter a valid destination.", trip)
 
         date_error = validate_trip_date(travel_date)
         if date_error:
-            return date_error, 400
+            return trip_form_error(date_error, trip)
 
         try:
             seat_count = int(seat_count)
         except ValueError:
-            return "ERROR: invalid number of seats", 400
+            return trip_form_error("Number of seats must be between 1 and 8.", trip)
 
         if not 1 <= seat_count <= 8:
-            return "ERROR: invalid number of seats", 400
+            return trip_form_error("Number of seats must be between 1 and 8.", trip)
 
         participants = trips.get_participants(trip_id)
         if seat_count < len(participants):
-            return "ERROR: not enough seats for current passengers", 400
+            return trip_form_error("There are more participants than the selected number of seats.", trip)
 
         if len(description) > 1000:
-            return "ERROR: description is too long", 400
+            return trip_form_error("Description must not exceed 1000 characters.", trip)
 
         classification_ids = get_selected_classifications()
         if classification_ids is None:
-            return "ERROR: invalid trip classifications", 400
+            return trip_form_error("Select a valid travel style and preferences.", trip)
 
         trips.update_trip(
             trip["id"],
@@ -332,7 +377,7 @@ def edit_trip(trip_id):
             description,
             classification_ids
         )
-
+        flash("Trip updated successfully.")
         return redirect("/trip/" + str(trip["id"]))
 
 @app.route("/remove_trip/<int:trip_id>", methods=["GET", "POST"])
@@ -351,10 +396,13 @@ def remove_trip(trip_id):
 
     if request.method == "POST":
         check_csrf()
+
         if "continue" in request.form:
             trips.remove_trip(trip["id"])
+            flash("Trip deleted successfully.")
+            return redirect("/")
 
-        return redirect("/")
+        return redirect("/trip/" + str(trip["id"]))
 
 @app.route("/search", methods=["GET", "POST"])
 def search():
@@ -396,20 +444,22 @@ def join_trip(trip_id):
     result = trips.add_participant(trip_id, session["user_id"])
 
     if result == "not_found":
-        return "ERROR: trip not found", 404
+        abort(404)
 
     if result == "own_trip":
-        return "ERROR: cannot join your own trip", 403
+        abort(403)
 
-    if result == "past":
-        return "ERROR: trip has already started", 409
+    messages = {
+        "past": "This trip has already started.",
+        "already_joined": "You have already joined this trip.",
+        "full": "There are no available seats."
+    }
 
-    if result == "already_joined":
-        return "ERROR: already joined", 409
+    if result in messages:
+        flash(messages[result])
+        return redirect("/trip/" + str(trip_id))
 
-    if result == "full":
-        return "ERROR: no available seats", 409
-
+    flash("You have joined the trip.")
     return redirect("/trip/" + str(trip_id))
 
 @app.route("/leave_trip/<int:trip_id>", methods=["POST"])
@@ -425,6 +475,8 @@ def leave_trip(trip_id):
     removed = trips.remove_participant(trip_id, session["user_id"])
 
     if not removed:
-        return "ERROR: not participating in this trip", 409
+        flash("You are not participating in this trip.")
+    else:
+        flash("You have left the trip.")
 
     return redirect("/trip/" + str(trip_id))

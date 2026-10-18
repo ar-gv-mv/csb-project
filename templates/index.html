@@ -6,6 +6,10 @@
 
 <body>
   <h1>TripMate</h1>
+  {%if page_error%}
+    <p role="alert">{{page_error}}</p>
+    <p><a href="/">Back to home</a></p>
+  {%endif%}
   {%for message in get_flashed_messages()%}
   <p>{{message}}</p>
   {%endfor%}
@@ -24,21 +28,25 @@
     <input type="submit" value="Log out"/>
   </form>
   {%else%}
-  <form action="/login" method="post">
-    <input type="hidden" name="csrf_token" value="{{session.csrf_token}}"/>
+    {%if login_error%}
+      <p role="alert">{{login_error}}</p>
+    {%endif%}
+
+    <form action="/login" method="post">
+      <input type="hidden" name="csrf_token" value="{{session.csrf_token}}"/>
+      <p>
+        <label for="username">Username:</label><br/>
+        <input type="text" name="username" value="{{login_username|default('')}}"/>
+      </p>
+      <p>
+        <label for="password">Password:</label><br/>
+        <input type="password" name="password"/>
+      </p>
+      <input type="submit" value="Log in"/>
+    </form>
     <p>
-      <label for="username">Username:</label><br/>
-      <input type="text" name="username"/>
+      <a href="/register">Create account</a>
     </p>
-    <p>
-      <label for="password">Password:</label><br/>
-      <input type="password" name="password"/>
-    </p>
-    <input type="submit" value="Log in"/>
-  </form>
-  <p>
-    <a href="/register">Create account</a>
-  </p>
   {%endif%}
 
   <h2>Trips</h2>
