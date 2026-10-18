@@ -45,13 +45,24 @@
 
   {%for trip in trips%}
   <p>
-    <a href="/trip/{{trip.id}}">From {{trip.start_location}} to {{trip.destination}}</a>
+    {%if session.user_id%}
+      <a href="/trip/{{trip.id}}">
+        From {{trip.start_location}} to {{trip.destination}}
+      </a>
+    {%else%}
+      From {{trip.start_location}} to {{trip.destination}}
+    {%endif%}
     <br />
     Date: {{trip.travel_date}}
     <br />
     Seats: {{trip.seat_count}}
     <br />
-    Created by: <a href="/user/{{trip.user_id}}">{{trip.username}}</a>
+    Created by:
+    {%if session.user_id%}
+      <a href="/user/{{trip.user_id}}">{{trip.username}}</a>
+    {%else%}
+      {{trip.username}}
+    {%endif%}
   </p>
   <hr />
   {%endfor%}

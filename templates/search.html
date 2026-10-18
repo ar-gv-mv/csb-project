@@ -29,9 +29,13 @@
 
   {%for trip in results%}
   <p>
-    <a href="/trip/{{trip.id}}">
+    {%if session.user_id%}
+      <a href="/trip/{{trip.id}}">
+        From {{trip.start_location}} to {{trip.destination}}
+      </a>
+    {%else%}
       From {{trip.start_location}} to {{trip.destination}}
-    </a>
+    {%endif%}
     <br/>
     Date: {{trip.travel_date}}
     <br/>

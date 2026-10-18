@@ -13,15 +13,18 @@ import markupsafe
 app = Flask(__name__)
 app.secret_key = config.secret_key
 
-def set_csrf_token():
-    if "csrf_token" not in session:
-        session["csrf_token"] = secrets.token_hex(16)
-
-def check_csrf():
-    if request.form.get("csrf_token") != session.get("csrf_token"):
+def require_login():
+    if "user_id" not in session:
         abort(403)
 
+def set_csrf_token():
     if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(32)
+
+def check_csrf():
+    stored_token = session.get("csrf_token")
+    submitted_token = request.form.get("csrf_token", "")
+    if not stored_token or not secrets.compare_digest(stored_token, submitted_token):
         abort(403)
 
 @app.template_filter()
@@ -117,8 +120,10 @@ def login():
     password_hash = user["password_hash"]
 
     if check_password_hash(password_hash, password):
+        session.clear()
         session["user_id"] = user_id
         session["username"] = username
+        session["csrf_token"] = secrets.token_hex(32)
         return redirect("/")
     else:
         return "ERROR: incorrect password", 400
@@ -131,9 +136,7 @@ def logout():
 
 @app.route("/new_trip")
 def new_trip():
-    if "user_id" not in session:
-        return redirect("/")
-
+    require_login()
     set_csrf_token()
 
     classifications = trips.get_classifications()
@@ -141,9 +144,7 @@ def new_trip():
 
 @app.route("/create_trip", methods=["POST"])
 def create_trip():
-    if "user_id" not in session:
-        return redirect("/")
-
+    require_login()
     check_csrf()
 
     start_location = request.form["start_location"].strip()
@@ -197,6 +198,7 @@ def create_trip():
 
 @app.route("/trip/<int:trip_id>")
 def show_trip(trip_id):
+    require_login()
     set_csrf_token()
     trip = trips.get_trip(trip_id)
 
@@ -233,16 +235,14 @@ def show_trip(trip_id):
 
 @app.route("/edit_trip/<int:trip_id>", methods=["GET", "POST"])
 def edit_trip(trip_id):
+    require_login()
     trip = trips.get_trip(trip_id)
 
     if not trip:
         abort(404)
 
-    if "user_id" not in session:
-        return redirect("/")
-
     if trip["user_id"] != session["user_id"]:
-        return "ERROR: access denied"
+        abort(403)
 
     if request.method == "GET":
         set_csrf_token()
@@ -315,15 +315,13 @@ def edit_trip(trip_id):
 
 @app.route("/remove_trip/<int:trip_id>", methods=["GET", "POST"])
 def remove_trip(trip_id):
+    require_login()
     trip = trips.get_trip(trip_id)
     if not trip:
         abort(404)
 
-    if "user_id" not in session:
-        return redirect("/")
-
     if trip["user_id"] != session["user_id"]:
-        return "ERROR: access denied"
+        abort(403)
 
     if request.method == "GET":
         set_csrf_token()
@@ -357,6 +355,7 @@ def search():
 
 @app.route("/user/<int:user_id>")
 def show_user(user_id):
+    require_login()
     user = users.get_user(user_id)
 
     if not user:
@@ -369,8 +368,7 @@ def show_user(user_id):
 
 @app.route("/join_trip/<int:trip_id>", methods=["POST"])
 def join_trip(trip_id):
-    if "user_id" not in session:
-        return redirect("/")
+    require_login()
     check_csrf()
 
     result = trips.add_participant(trip_id, session["user_id"])
