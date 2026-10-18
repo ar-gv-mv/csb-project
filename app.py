@@ -240,6 +240,7 @@ def show_trip(trip_id):
             preferences.append(item["name"])
 
     seats_left = trip["seat_count"] - len(participants)
+    trip_is_past = trip["travel_date"] < date.today().isoformat()
 
     has_joined = False
 
@@ -253,7 +254,8 @@ def show_trip(trip_id):
         style=style, preferences=preferences,
         participants=participants,
         seats_left=seats_left,
-        has_joined=has_joined
+        has_joined=has_joined,
+        trip_is_past=trip_is_past
     )
 
 @app.route("/edit_trip/<int:trip_id>", methods=["GET", "POST"])
@@ -399,10 +401,30 @@ def join_trip(trip_id):
     if result == "own_trip":
         return "ERROR: cannot join your own trip", 403
 
+    if result == "past":
+        return "ERROR: trip has already started", 409
+
     if result == "already_joined":
         return "ERROR: already joined", 409
 
     if result == "full":
         return "ERROR: no available seats", 409
+
+    return redirect("/trip/" + str(trip_id))
+
+@app.route("/leave_trip/<int:trip_id>", methods=["POST"])
+def leave_trip(trip_id):
+    require_login()
+    check_csrf()
+
+    trip = trips.get_trip(trip_id)
+
+    if not trip:
+        abort(404)
+
+    removed = trips.remove_participant(trip_id, session["user_id"])
+
+    if not removed:
+        return "ERROR: not participating in this trip", 409
 
     return redirect("/trip/" + str(trip_id))

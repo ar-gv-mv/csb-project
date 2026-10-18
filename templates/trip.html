@@ -68,14 +68,26 @@
   {%if session.user_id%}
     {%if trip.user_id != session.user_id%}
       {%if has_joined%}
-      <p>You have joined this trip.</p>
+        <p>You have joined this trip.</p>
+
+        <form action="/leave_trip/{{trip.id}}" method="post">
+          <input type="hidden" name="csrf_token"
+                value="{{session.csrf_token}}"/>
+          <input type="submit" value="Leave trip"/>
+        </form>
+
+      {%elif trip_is_past%}
+        <p>This trip has already started.</p>
+
       {%elif seats_left > 0%}
-      <form action="/join_trip/{{trip.id}}" method="post">
-        <input type="hidden" name="csrf_token" value="{{session.csrf_token}}"/>
-        <input type="submit" value="Join trip"/>
-      </form>
+        <form action="/join_trip/{{trip.id}}" method="post">
+          <input type="hidden" name="csrf_token"
+                value="{{session.csrf_token}}"/>
+          <input type="submit" value="Join trip"/>
+        </form>
+
       {%else%}
-      <p>This trip is full.</p>
+        <p>This trip is full.</p>
       {%endif%}
     {%endif%}
   {%endif%}

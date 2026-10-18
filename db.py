@@ -13,6 +13,7 @@ def execute(sql, params=[]):
         result = con.execute(sql, params)
         con.commit()
         g.last_insert_id = result.lastrowid
+        return result.rowcount
     except sqlite3.Error:
         con.rollback()
         raise

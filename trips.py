@@ -1,9 +1,15 @@
 import db
 import sqlite3
+from datetime import date
 
 def get_trips():
     sql = """SELECT t.id, t.start_location, t.destination, t.travel_date,
-                    t.seat_count, t.description, t.user_id, u.username
+                    t.seat_count, t.description, t.user_id, u.username,
+                    t.seat_count - (
+                        SELECT COUNT(*)
+                        FROM participants p
+                        WHERE p.trip_id = t.id
+                    ) AS seats_left
              FROM trips t, users u
              WHERE t.user_id = u.id
              ORDER BY t.id DESC"""
@@ -70,13 +76,18 @@ def remove_trip(trip_id):
 
 def search_trips(start_location, destination, travel_date):
     sql = """SELECT t.id, t.start_location, t.destination, t.travel_date,
-                    t.seat_count, t.description, t.user_id, u.username
-             FROM trips t, users u
-             WHERE t.user_id = u.id
-               AND t.start_location LIKE ?
-               AND t.destination LIKE ?
-               AND t.travel_date LIKE ?
-             ORDER BY t.id DESC"""
+                    t.seat_count, t.description, t.user_id, u.username,
+                    t.seat_count - (
+                        SELECT COUNT(*)
+                        FROM participants p
+                        WHERE p.trip_id = t.id
+                    ) AS seats_left
+            FROM trips t, users u
+            WHERE t.user_id = u.id
+            AND t.start_location LIKE ?
+            AND t.destination LIKE ?
+            AND t.travel_date LIKE ?
+            ORDER BY t.id DESC"""
     return db.query(sql, ["%" + start_location + "%",
                           "%" + destination + "%",
                           "%" + travel_date + "%"])
@@ -102,8 +113,11 @@ def get_participants(trip_id):
              ORDER BY p.id"""
     return db.query(sql, [trip_id])
 
+
 def add_participant(trip_id, user_id):
-    sql = "SELECT id, user_id FROM trips WHERE id = ?"
+    sql = """SELECT user_id, travel_date
+             FROM trips
+             WHERE id = ?"""
     result = db.query(sql, [trip_id])
 
     if not result:
@@ -113,6 +127,11 @@ def add_participant(trip_id, user_id):
 
     if trip["user_id"] == user_id:
         return "own_trip"
+
+    today = date.today().isoformat()
+
+    if trip["travel_date"] < today:
+        return "past"
 
     sql = """SELECT id FROM participants
              WHERE trip_id = ? AND user_id = ?"""
@@ -124,22 +143,28 @@ def add_participant(trip_id, user_id):
              FROM trips t
              WHERE t.id = ?
                AND t.user_id != ?
+               AND t.travel_date >= ?
                AND (SELECT COUNT(*)
                     FROM participants p
                     WHERE p.trip_id = t.id) < t.seat_count
-               AND NOT EXISTS
-                   (SELECT 1 FROM participants p
-                    WHERE p.trip_id = t.id AND p.user_id = ?)"""
+               AND NOT EXISTS (
+                   SELECT 1 FROM participants p
+                   WHERE p.trip_id = t.id AND p.user_id = ?
+               )"""
 
     try:
-        db.execute(sql, [user_id, trip_id, user_id, user_id])
+        rows = db.execute(sql, [
+            user_id, trip_id, user_id, today, user_id
+        ])
     except sqlite3.IntegrityError:
         return "already_joined"
 
-    sql = """SELECT id FROM participants
-             WHERE trip_id = ? AND user_id = ?"""
-
-    if db.query(sql, [trip_id, user_id]):
+    if rows == 1:
         return "joined"
 
     return "full"
+
+def remove_participant(trip_id, user_id):
+    sql = """DELETE FROM participants
+             WHERE trip_id = ? AND user_id = ?"""
+    return db.execute(sql, [trip_id, user_id]) == 1
