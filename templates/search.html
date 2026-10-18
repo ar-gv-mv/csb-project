@@ -45,28 +45,51 @@
   <h2>Results</h2>
 
   {%if results%}
-  {%for trip in results%}
-  <article class="trip-card">
-    <p>
-      {%if session.user_id%}
-        <a href="/trip/{{trip.id}}">
-          From {{trip.start_location}} to {{trip.destination}}
+    {%for trip in results%}
+      <article class="trip-card">
+        <p>
+          {%if session.user_id%}
+            <a href="/trip/{{trip.id}}">
+              From {{trip.start_location}} to {{trip.destination}}
+            </a>
+          {%else%}
+            From {{trip.start_location}} to {{trip.destination}}
+          {%endif%}
+          <br/>
+          Date: {{trip.travel_date}}
+          <br/>
+          Available seats: {{trip.seats_left}} / {{trip.seat_count}}
+          <br/>
+          Created by: {{trip.username}}
+        </p>
+      </article>
+    {%endfor%}
+    {%if total_pages > 1%}
+    <nav class="pagination" aria-label="Search result pages">
+      {%if page > 1%}
+        <a href="{{url_for('search',
+                           start_location=start_location,
+                           destination=destination,
+                           travel_date=travel_date,
+                           page=page-1)}}">
+          Previous
         </a>
-      {%else%}
-        From {{trip.start_location}} to {{trip.destination}}
       {%endif%}
-      <br/>
-      Date: {{trip.travel_date}}
-      <br/>
-      Available seats: {{trip.seats_left}} / {{trip.seat_count}}
-      <br/>
-      Created by: {{trip.username}}
-    </p>
-  </article>
-  {%endfor%}
-  {%else%}
-    <p>No trips found matching your search.</p>
-  {%endif%}
+      <span>Page {{page}} of {{total_pages}}</span>
+      {%if page < total_pages%}
+        <a href="{{url_for('search',
+                           start_location=start_location,
+                           destination=destination,
+                           travel_date=travel_date,
+                           page=page+1)}}">
+          Next
+        </a>
+      {%endif%}
+    </nav>
+    {%endif%}
+    {%else%}
+      <p>No trips found matching your search.</p>
+    {%endif%}
   {%endif%}
 
   <p>

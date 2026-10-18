@@ -2,7 +2,7 @@ import db
 import sqlite3
 from datetime import date
 
-def get_trips():
+def get_trips(page=1, page_size=10):
     sql = """SELECT t.id, t.start_location, t.destination, t.travel_date,
                     t.seat_count, t.description, t.user_id, u.username,
                     t.seat_count - (
@@ -12,8 +12,16 @@ def get_trips():
                     ) AS seats_left
              FROM trips t, users u
              WHERE t.user_id = u.id
-             ORDER BY t.id DESC"""
-    return db.query(sql)
+             ORDER BY t.id DESC
+             LIMIT ? OFFSET ?"""
+
+    offset = (page - 1) * page_size
+
+    return db.query(sql, [page_size, offset])
+
+def count_trips():
+    sql = "SELECT COUNT(*) AS total FROM trips"
+    return db.query(sql)[0]["total"]
 
 def add_trip(start_location, destination, travel_date, seat_count, description, user_id, classification_ids):
     con = db.get_connection()
@@ -74,7 +82,7 @@ def remove_trip(trip_id):
     sql = "DELETE FROM trips WHERE id = ?"
     db.execute(sql, [trip_id])
 
-def search_trips(start_location, destination, travel_date):
+def search_trips(start_location, destination, travel_date, page, page_size):
     sql = """SELECT t.id, t.start_location, t.destination, t.travel_date,
                     t.seat_count, t.description, t.user_id, u.username,
                     t.seat_count - (
@@ -87,13 +95,33 @@ def search_trips(start_location, destination, travel_date):
                AND instr(casefold_text(t.start_location), ?) > 0
                AND instr(casefold_text(t.destination), ?) > 0
                AND t.travel_date LIKE ?
-             ORDER BY t.id DESC"""
+             ORDER BY t.id DESC
+             LIMIT ? OFFSET ?"""
+
+    offset = (page - 1) * page_size
 
     return db.query(sql, [
         start_location.casefold(),
         destination.casefold(),
+        "%" + travel_date + "%",
+        page_size,
+        offset
+    ])
+
+def count_search_trips(start_location, destination, travel_date):
+    sql = """SELECT COUNT(*) AS total
+             FROM trips t
+             WHERE instr(casefold_text(t.start_location), ?) > 0
+               AND instr(casefold_text(t.destination), ?) > 0
+               AND t.travel_date LIKE ?"""
+
+    result = db.query(sql, [
+        start_location.casefold(),
+        destination.casefold(),
         "%" + travel_date + "%"
     ])
+
+    return result[0]["total"]
 
 def get_classifications():
     sql = """SELECT id, category, name

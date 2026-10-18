@@ -14,6 +14,7 @@ app = Flask(__name__)
 app.secret_key = config.secret_key
 
 MAX_TRIP_DAYS = 365
+PAGE_SIZE = 10
 
 def require_login():
     if "user_id" not in session:
@@ -83,6 +84,15 @@ def validate_trip_date(value):
 
     return None
 
+def get_page(total_count):
+    requested_page = request.args.get("page", default=1, type=int)
+
+    total_pages = max(1, (total_count + PAGE_SIZE - 1) // PAGE_SIZE)
+
+    page = max(1, min(requested_page, total_pages))
+
+    return page, total_pages
+
 def show_http_error(message, status):
     set_csrf_token()
     return render_template(
@@ -102,8 +112,18 @@ def not_found(_error):
 @app.route("/")
 def index():
     set_csrf_token()
-    all_trips = trips.get_trips()
-    return render_template("index.html", trips=all_trips)
+
+    total_count = trips.count_trips()
+    page, total_pages = get_page(total_count)
+
+    all_trips = trips.get_trips(page, PAGE_SIZE)
+
+    return render_template(
+        "index.html",
+        trips=all_trips,
+        page=page,
+        total_pages=total_pages
+    )
 
 def register_error(message, username, status=400):
     return render_template(
@@ -412,9 +432,25 @@ def search():
 
     searched = bool(request.args)
     results = []
+    page = 1
+    total_pages = 1
 
     if searched:
-        results = trips.search_trips(start_location, destination, travel_date)
+        total_count = trips.count_search_trips(
+            start_location,
+            destination,
+            travel_date
+        )
+
+        page, total_pages = get_page(total_count)
+
+        results = trips.search_trips(
+            start_location,
+            destination,
+            travel_date,
+            page,
+            PAGE_SIZE
+        )
 
     return render_template(
         "search.html",
@@ -422,21 +458,33 @@ def search():
         searched=searched,
         start_location=start_location,
         destination=destination,
-        travel_date=travel_date
+        travel_date=travel_date,
+        page=page,
+        total_pages=total_pages
     )
 
 @app.route("/user/<int:user_id>")
 def show_user(user_id):
     require_login()
+
     user = users.get_user(user_id)
 
     if not user:
         abort(404)
 
-    user_trips = users.get_user_trips(user_id)
-    trip_count = len(user_trips)
+    trip_count = users.count_user_trips(user_id)
+    page, total_pages = get_page(trip_count)
 
-    return render_template("user.html", user=user, trips=user_trips, trip_count=trip_count)
+    user_trips = users.get_user_trips(user_id, page, PAGE_SIZE)
+
+    return render_template(
+        "user.html",
+        user=user,
+        trips=user_trips,
+        trip_count=trip_count,
+        page=page,
+        total_pages=total_pages
+    )
 
 @app.route("/join_trip/<int:trip_id>", methods=["POST"])
 def join_trip(trip_id):

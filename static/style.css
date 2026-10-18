@@ -147,6 +147,44 @@ button:focus-visible {
     font-weight: 600;
 }
 
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 25px;
+    padding: 15px;
+    border: 1px solid #dce4df;
+    background-color: #f8faf8;
+}
+
+.pagination a {
+    display: inline-block;
+    padding: 8px 14px;
+    border: 1px solid #315e48;
+    background-color: #315e48;
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.pagination a:hover {
+    background-color: #274b39;
+    color: white;
+    text-decoration: none;
+}
+
+.pagination span {
+    color: #29332f;
+    font-weight: 600;
+}
+
+.pagination a:focus-visible {
+    outline: 2px solid #397456;
+    outline-offset: 2px;
+}
+
 @media (max-width: 600px) {
     body {
         padding: 10px;

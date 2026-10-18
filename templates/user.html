@@ -42,7 +42,21 @@
     </p>
   </article>
   {%endfor%}
-
+  {%if total_pages > 1%}
+    <nav class="pagination" aria-label="User trip pages">
+      {%if page > 1%}
+        <a href="{{url_for('show_user', user_id=user.id, page=page-1)}}">
+          Previous
+        </a>
+      {%endif%}
+      <span>Page {{page}} of {{total_pages}}</span>
+      {%if page < total_pages%}
+        <a href="{{url_for('show_user', user_id=user.id, page=page+1)}}">
+          Next
+        </a>
+      {%endif%}
+    </nav>
+  {%endif%}
   <p>
     <a href="/">Back</a>
   </p>
