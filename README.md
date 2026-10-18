@@ -47,12 +47,18 @@ Open the application in your browser:
 
 `http://127.0.0.1:5000`
 
-## Testing the application
+## Testing with a large dataset
 
-Create an account and log in.
+The application was tested with 10 000 trips and 20 users using `seed.py`. The home page, trip search, user profiles and pagination worked correctly. The application ran smoothly without noticeable delays.
 
-Create a trip by entering the starting location, destination, date, number of seats and description. Select a travel style and ride preferences.
+To generate 10 000 test trips and 20 users, create an empty database using schema.sql, then run:
 
-Create another account to test joining a trip. The trip page shows the participants and the number of available seats.
+`python seed.py`
 
-Users can edit and delete their own trips, search for trips and view other users' profiles.
+The script stops if the database already contains users. In that case, to reset the database and generate new test data, run:
+
+```bash
+rm database.db
+sqlite3 database.db < schema.sql
+python seed.py
+```
