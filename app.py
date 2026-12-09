@@ -49,7 +49,15 @@ def check_csrf():
 @app.template_filter()
 def show_lines(content):
     """Escape text and preserve its line breaks"""
-    content = str(markupsafe.escape(content))
+
+    # FLAW 3: Injection Stored XSS (A03:2021)
+    # User-controlled HTML is not escaped before being marked as safe
+
+    content = str(content)
+
+    # FIX:
+    # content = str(markupsafe.escape(content))
+
     content = content.replace("\n", "<br/>")
     return markupsafe.Markup(content)
 
@@ -150,10 +158,26 @@ def create():
     if not password1:
         return register_error("Password cannot be empty.", username)
 
+    # FLAW 4: Identification and Authentication Failures (A07:2021)
+    # The application accepts extremely short passwords because there is no minimum password length
+
+    # FIX:
+    # if len(password1) < 15:
+    #     return register_error(
+    #         "Password must contain at least 15 characters.",
+    #         username
+    #     )
+
     if password1 != password2:
         return register_error("Passwords do not match.", username)
 
-    password_hash = generate_password_hash(password1)
+    # FLAW 2: Cryptographic Failures (A02:2021)
+    # Passwords are stored in plaintext instead of using a secure password hashing algorithm
+
+    password_hash = password1
+
+    # FIX:
+    # password_hash = generate_password_hash(password1)
 
     try:
         sql = "INSERT INTO users (username, password_hash) VALUES (?, ?)"
@@ -180,7 +204,22 @@ def login():
 
     user = users.get_user_by_username(username)
 
-    if not user or not check_password_hash(user["password_hash"], password):
+    # FLAW 2: Cryptographic Failures (A02:2021)
+    if not user or user["password_hash"] != password:
+
+    # FIX 2:
+    # if not user or not check_password_hash(user["password_hash"], password):
+
+        # FLAW 5: Security Logging and Monitoring Failures (A09:2021)
+        # Failed login attempts are not recorded as security events
+
+        # FIX 5:
+        # app.logger.warning(
+        #     "Failed login attempt: username=%r, ip=%s",
+        #     username,
+        #     request.remote_addr
+        # )
+
         return login_error("Incorrect username or password.", username)
 
     session["user_id"] = user["id"]
@@ -311,8 +350,12 @@ def edit_trip(trip_id):
     if not trip:
         abort(404)
 
-    if trip["user_id"] != session["user_id"]:
-        abort(403)
+    # FLAW 1: Broken Access Control (A01:2021)
+    # The ownership check is missing, allowing users to edit trips created by other users.
+
+    # FIX:
+    # if trip["user_id"] != session["user_id"]:
+    #     abort(403)
 
     if request.method in ("GET", "HEAD"):
         set_csrf_token()
