@@ -20,9 +20,10 @@ The application helps users find travel companions for trips, e.g. when someone 
 Clone the repository:
 
 ```bash
-git clone https://github.com/ar-gv-mv/tripmate.git
-cd tripmate
+git clone https://github.com/ar-gv-mv/csb-project.git
+cd csb-project
 ```
+### macOS and Linux
 
 Create a virtual environment:
 
@@ -52,21 +53,29 @@ Open the application in your browser:
 
 `http://127.0.0.1:5000`
 
-## Testing with a large dataset
+### Windows (PowerShell)
 
-The application was tested with 10 000 trips and 20 users using `seed.py`. The home page, trip search, user profiles and pagination worked correctly. The application ran smoothly without noticeable delays.
-
-To generate 10 000 test trips and 20 users, create an empty database using schema.sql, then run:
-
-`python seed.py`
-
-The script stops if the database already contains users. In that case, to reset the database and generate new test data, run:
-
+Create and activate a virtual environment:
 ```bash
-rm database.db
-sqlite3 database.db < schema.sql
-python seed.py
+py -m venv venv
+.\venv\Scripts\Activate.ps1
 ```
+Install Flask:
+`python -m pip install flask`
+
+Create the database:
+`python -c "import sqlite3; con = sqlite3.connect('database.db'); con.executescript(open('schema.sql', encoding='utf-8').read()); con.close()"`
+
+Set the Flask secret key:
+`$env:TRIPMATE_SECRET_KEY = (python -c "import secrets; print(secrets.token_hex(32))")`
+
+Start the application:
+`flask run`
+
+Open the application in your browser:
+
+`http://127.0.0.1:5000`
+
 
 ## Pylint report
 
